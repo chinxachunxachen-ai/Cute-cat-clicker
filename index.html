@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cute Cat Clicker</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #ffb6e6, #b6f0ff);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+#game {
+    background: #fff;
+    border-radius: 20px;
+    padding: 15px;
+    width: 95%;
+    max-width: 900px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+h1 {
+    text-align: center;
+    color: #ff5fa2;
+}
+
+#layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#cat-area {
+    text-align: center;
+    position: relative;
+}
+
+#cat {
+    font-size: 120px;
+    cursor: pointer;
+    transition: transform 0.1s;
+    user-select: none;
+}
+
+#cat.blink {
+    transform: scaleY(0.85);
+}
+
+#counter {
+    font-size: 24px;
+    margin: 10px 0;
+}
+
+#shop {
+    margin-top: 20px;
+    width: 100%;
+}
+
+.shop-item {
+    background: #ffe3f3;
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    background: #ff5fa2;
+    color: white;
+    font-weight: bold;
+}
+
+button:disabled {
+    background: #ccc;
+}
+
+.heart {
+    position: absolute;
+    font-size: 20px;
+    animation: floatUp 1s forwards;
+}
+
+@keyframes floatUp {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-50px); }
+}
+
+#top-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+#achievements {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+/* PC layout */
+@media (min-width: 700px) {
+    #layout {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+    #cat-area {
+        flex: 1;
+    }
+    #shop {
+        flex: 1;
+        margin-left: 20px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+    <h1>😺 Cute Cat Clicker</h1>
+
+    <div id="top-buttons">
+        <button onclick="toggleSound()">🔊 Som</button>
+        <button onclick="resetGame()">🔄 Reset</button>
+    </div>
+
+    <div id="layout">
+        <div id="cat-area">
+            <div id="cat">🐱</div>
+            <div id="counter">Gatos: 0</div>
+        </div>
+
+        <div id="shop">
+            <div class="shop-item">
+                <span>🍼 Ração (+1/clique)</span>
+                <button onclick="buyClick()">Comprar (10)</button>
+            </div>
+            <div class="shop-item">
+                <span>⏱️ Gato Automático (+1/s)</span>
+                <button onclick="buyAuto()">Comprar (50)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="achievements"></div>
+</div>
+
+<script>
+let cats = 0;
+let catsPerClick = 1;
+let autoCats = 0;
+let clickPrice = 10;
+let autoPrice = 50;
+let soundOn = true;
+let achievements = [];
+
+const catEl = document.getElementById("cat");
+const counterEl = document.getElementById("counter");
+const achEl = document.getElementById("achievements");
+
+function save() {
+    localStorage.setItem("catClickerSave", JSON.stringify({
+        cats, catsPerClick, autoCats, clickPrice, autoPrice, achievements
+    }));
+}
+
+function load() {
+    const data = JSON.parse(localStorage.getItem("catClickerSave"));
+    if (data) {
+        cats = data.cats;
+        catsPerClick = data.catsPerClick;
+        autoCats = data.autoCats;
+        clickPrice = data.clickPrice;
+        autoPrice = data.autoPrice;
+        achievements = data.achievements || [];
+    }
+}
+load();
+
+function update() {
+    counterEl.innerText = `Gatos: ${cats}`;
+    document.querySelectorAll(".shop-item button")[0].innerText = `Comprar (${clickPrice})`;
+    document.querySelectorAll(".shop-item button")[1].innerText = `Comprar (${autoPrice})`;
+    checkAchievements();
+    save();
+}
+update();
+
+catEl.onclick = () => {
+    cats += catsPerClick;
+    blinkCat();
+    heart();
+    if (soundOn) meow();
+    update();
+};
+
+function blinkCat() {
+    catEl.classList.add("blink");
+    setTimeout(() => catEl.classList.remove("blink"), 100);
+}
+
+function heart() {
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.innerText = "💖";
+    h.style.left = Math.random() * 80 + "px";
+    h.style.top = "80px";
+    catEl.parentElement.appendChild(h);
+    setTimeout(() => h.remove(), 1000);
+}
+
+function buyClick() {
+    if (cats >= clickPrice) {
+        cats -= clickPrice;
+        catsPerClick++;
+        clickPrice = Math.floor(clickPrice * 1.8);
+        update();
+    }
+}
+
+function buyAuto() {
+    if (cats >= autoPrice) {
+        cats -= autoPrice;
+        autoCats++;
+        autoPrice = Math.floor(autoPrice * 2);
+        update();
+    }
+}
+
+setInterval(() => {
+    cats += autoCats;
+    update();
+}, 1000);
+
+function meow() {
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(600, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.3);
+    g.gain.setValueAtTime(0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.3);
+}
+
+function toggleSound() {
+    soundOn = !soundOn;
+}
+
+function resetGame() {
+    if (confirm("Resetar o jogo?")) {
+        localStorage.removeItem("catClickerSave");
+        location.reload();
+    }
+}
+
+function checkAchievements() {
+    const milestones = [100, 500, 1000];
+    milestones.forEach(m => {
+        if (cats >= m && !achievements.includes(m)) {
+            achievements.push(m);
+            achEl.innerHTML += `🏆 Conquista: ${m} gatos!<br>`;
+        }
+    });
+}
+</script>
+
+</body>
+  </html>
